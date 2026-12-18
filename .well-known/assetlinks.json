@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.anwargad100.notesapp",
+        "sha256_cert_fingerprints": ["14:38:F4:88:74:67:B0:C1:B8:EE:91:89:F0:50:60:FB:1F:4E:AA:E5:5C:1C:3A:80:80:5B:71:D7:8D:94:2F:FC"]
+      }
+    }]
