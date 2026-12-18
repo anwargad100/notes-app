@@ -1,5 +1,5 @@
 /* دفتر أنور — service worker: offline shell */
-const CACHE = 'daftar-shell-v1';
+const CACHE = 'daftar-shell-v4';
 const SHELL = [
   './',
   './index.html',

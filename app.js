@@ -26,6 +26,29 @@ const sumOf = note => (note.n || []).reduce((s, r) => s + (Number(r[1]) || 0), 0
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const newId = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
+const svg = (d, extra) => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || '') + '>' + d + '</svg>';
+const ICONS = {
+  book: svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M8 7h7M8 11h5"/>', ' width="17" height="17"'),
+  list: svg('<rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  chart: svg('<path d="M4 19h16"/><path d="M7.5 16V10M12 16V5.5M16.5 16v-3.5"/>'),
+  moon: svg('<path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+  sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/>'),
+  right: svg('<path d="m9 5 7 7-7 7"/>'),
+  left: svg('<path d="m15 5-7 7 7 7"/>'),
+  pencil: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>', ' width="16" height="16"'),
+  trash: svg('<path d="M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13"/>', ' width="16" height="16"')
+};
+
+const THEME_KEY = 'daftar.theme';
+function systemDark() { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); }
+function currentTheme() {
+  try { const saved = localStorage.getItem(THEME_KEY); if (saved === 'dark' || saved === 'light') return saved; } catch (e) {}
+  return systemDark() ? 'dark' : 'light';
+}
+function applyTheme() { document.documentElement.setAttribute('data-theme', currentTheme()); }
+function isDark() { return currentTheme() === 'dark'; }
+
 const initialTab = (location.hash || '').replace('#', '');
 const state = {
   tab: ['form', 'analysis'].indexOf(initialTab) >= 0 ? initialTab : 'list', ym: ymOf(todayIso()), filter: 'all', editId: null,
@@ -90,11 +113,11 @@ function removeNote(id) {
 function monthBar() {
   const cur = ymOf(todayIso());
   return '<div class="monthbar">' +
-    '<button class="ghost" data-act="prevmonth" type="button">السابق</button>' +
+    '<button class="chipnav" data-act="prevmonth" type="button" aria-label="الشهر السابق">' + ICONS.right + '</button>' +
     '<div class="monthname">' + esc(monthName(state.ym)) + '</div>' +
-    '<button class="ghost" data-act="nextmonth" type="button">التالي</button>' +
-    (state.ym !== cur ? '<button class="linkbtn" data-act="today" type="button">ارجع للشهر الحالي</button>' : '') +
-    '</div>';
+    '<button class="chipnav" data-act="nextmonth" type="button" aria-label="الشهر التالي">' + ICONS.left + '</button>' +
+    '</div>' +
+    (state.ym !== cur ? '<div style="text-align:center;margin:-8px 0 12px"><button class="linkbtn" data-act="today" type="button">ارجع للشهر الحالي</button></div>' : '');
 }
 
 function renderList() {
@@ -115,16 +138,16 @@ function renderList() {
       (nums.length ? '<div class="nums">' + nums.map(r => '<div class="num"><span class="label">' + esc(r[0] || 'بند') + '</span><span class="nvalue">' + fmt(r[1]) + '</span></div>').join('') +
         '<div class="total"><span>الإجمالي</span><span class="nvalue">' + fmt(sumOf(note)) + '</span></div></div>' : '') +
       '<div class="actions">' + (state.confirmId === note.i
-        ? '<button class="btn small" type="button" data-act="delete" data-id="' + note.i + '">امسحها خلاص</button><button class="btn small" type="button" data-act="canceldelete">سيبها</button>'
-        : '<button class="btn small" type="button" data-act="edit" data-id="' + note.i + '">تعديل</button><button class="btn small" type="button" data-act="askdelete" data-id="' + note.i + '">حذف</button>') +
+        ? '<button class="btn small danger" type="button" data-act="delete" data-id="' + note.i + '">' + ICONS.trash + 'امسحها خلاص</button><button class="btn small ghost" type="button" data-act="canceldelete">سيبها</button>'
+        : '<button class="btn small ghost" type="button" data-act="edit" data-id="' + note.i + '">' + ICONS.pencil + 'تعديل</button><button class="btn small ghost" type="button" data-act="askdelete" data-id="' + note.i + '">' + ICONS.trash + 'حذف</button>') +
       '</div></li>';
   }).join('');
   return '<h2>دفتر الشهر</h2>' + monthBar() +
-    '<div class="summary"><span>' + countLabel(notes.length) + '</span><span>إجمالي الشهر <b class="strong">' + fmt(total) + '</b></span></div>' +
+    '<div class="summary"><span>' + countLabel(notes.length) + '</span><span class="sep"></span><span>إجمالي الشهر <b>' + fmt(total) + '</b></span></div>' +
     '<div class="chips">' + chips + '</div>' +
-    (state.flash ? '<div class="callout"><b>' + esc(state.flash) + '</b>بقت في دفتر الشهر.</div>' : '') +
+    (state.flash ? '<div class="callout"><b>' + esc(state.flash) + '</b><p>بقت في دفتر الشهر.</p></div>' : '') +
     (visible.length ? '<ul class="notes">' + cards + '</ul>' : '<p class="empty">مفيش ملاحظات في ' + esc(monthName(state.ym)) + '. اضغط «إضافة» واكتب أول واحدة.</p>') +
-    '<div class="savebar"><button class="btn primary" type="button" data-act="new">أضف ملاحظة</button></div>';
+    '';
 }
 
 function renderForm() {
@@ -220,16 +243,26 @@ function backupBlock(months) {
 
 function render() {
   if (!state.draft) state.draft = emptyDraft();
-  const tabs = [['list', 'ملاحظاتي'], ['form', 'إضافة'], ['analysis', 'تحليل الشهر']]
-    .map(t => '<button class="tab" type="button" role="tab" aria-selected="' + (state.tab === t[0]) + '" data-act="tab" data-v="' + t[0] + '">' + esc(t[1]) + '</button>').join('');
+  const tabs = [['list', 'ملاحظاتي', ICONS.list], ['form', 'إضافة', ICONS.plus], ['analysis', 'تحليل الشهر', ICONS.chart]]
+    .map(t => '<button class="tab" type="button" role="tab" aria-selected="' + (state.tab === t[0]) + '" data-act="tab" data-v="' + t[0] + '">' + t[2] + '<span>' + esc(t[1]) + '</span></button>').join('');
   const body = state.tab === 'form' ? renderForm() : state.tab === 'analysis' ? renderAnalysis() : renderList();
+  const install = state.installable
+    ? '<div class="callout"><b>ثبّت التطبيق على الشاشة الرئيسية</b><p>يفتح من غير شريط المتصفح ويشتغل من غير نت.</p><div style="margin-top:10px"><button class="btn small primary" type="button" data-act="install">تثبيت</button></div></div>'
+    : '';
+  const bottom = state.tab === 'list' ? '<div class="bottombar"><button class="btn primary" type="button" data-act="new">' + ICONS.plus + 'أضف ملاحظة</button></div>' : '';
   document.getElementById('app').innerHTML =
-    '<h1>دفتر أنور</h1>' +
-    '<p class="intro">ملاحظاتك وأرقامك في مكان واحد. اكتب البنود والأرقام، والجمع يطلع لوحده، وآخر الشهر تلاقي التحليل جاهز.</p>' +
-    '<div class="tabs" role="tablist">' + tabs + '</div>' +
-    (state.installable ? '<div class="install"><button type="button" data-act="install">ثبّت التطبيق على الشاشة الرئيسية</button></div>' : '') +
-    body +
-    '<div class="closing">الدفتر شغال على الجهاز ده لوحده، ومفيش حاجة بتتبعت منه لأي حد. خد نسخة احتياطية كل شهر.</div>';
+    '<header class="topbar">' +
+      '<div class="topbar-row">' +
+        '<div class="brand"><span class="brand-mark">' + ICONS.book + '</span><h1>دفتر أنور</h1></div>' +
+        '<button class="iconbtn" type="button" data-act="theme" aria-label="تبديل الوضع الليلي">' + (isDark() ? ICONS.sun : ICONS.moon) + '</button>' +
+      '</div>' +
+      '<div class="tabs" role="tablist">' + tabs + '</div>' +
+    '</header>' +
+    '<main class="content">' +
+      (state.tab === 'list' ? '<p class="intro">ملاحظاتك وأرقامك في مكان واحد. اكتب البنود والأرقام، والجمع يطلع لوحده، وآخر الشهر تلاقي التحليل جاهز.</p>' : '') +
+      (state.tab === 'list' ? install : '') + body +
+      '<div class="closing">الدفتر شغال على الجهاز ده لوحده، ومفيش حاجة بتتبعت منه لأي حد. خد نسخة احتياطية كل شهر.</div>' +
+    '</main>' + bottom;
   attachInputs();
 }
 
@@ -308,6 +341,9 @@ document.addEventListener('click', ev => {
     });
     state.importMsg = added ? 'اترجع ' + added + ' ملاحظة.' : 'مفيش ملاحظات جديدة في النسخة دي.';
     return render();
+  } else if (act === 'theme') {
+    try { localStorage.setItem(THEME_KEY, isDark() ? 'light' : 'dark'); } catch (e) {}
+    applyTheme();
   } else if (act === 'install') {
     if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; state.installable = false; return render(); }
   }
@@ -321,4 +357,5 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }
 
+applyTheme();
 render();
